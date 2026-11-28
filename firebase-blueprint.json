@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated citizen preferences and personalized welfare eligibility profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "te", "ta", "bn", "mr"]
+        },
+        "largeText": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "age": {
+          "type": "number"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["female", "male", "other"]
+        },
+        "occupation": {
+          "type": "string",
+          "enum": [
+            "farmer",
+            "daily_wage",
+            "small_business",
+            "street_vendor",
+            "artisan",
+            "student",
+            "homemaker",
+            "salaried",
+            "retired_unemployed"
+          ]
+        },
+        "annualIncomeInr": {
+          "type": "number"
+        },
+        "residence": {
+          "type": "string",
+          "enum": ["rural", "urban"]
+        },
+        "socialCategory": {
+          "type": "string",
+          "enum": ["general", "obc", "sc", "st", "ews"]
+        },
+        "hasRationOrBplCard": {
+          "type": "boolean"
+        },
+        "ownsAgriculturalLand": {
+          "type": "boolean"
+        },
+        "hasGirlChildUnder10": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "language",
+        "largeText",
+        "state",
+        "age",
+        "gender",
+        "occupation",
+        "annualIncomeInr",
+        "residence",
+        "socialCategory",
+        "hasRationOrBplCard",
+        "ownsAgriculturalLand",
+        "hasGirlChildUnder10",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedApplicationDoc": {
+      "title": "SavedApplicationDoc",
+      "description": "Citizen pre-application packet, document checklist state, and official portal tracking reference.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "officialPortalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "officialPortalUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "districtVillage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mobileLast4": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "aadhaarLast4": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "bankDbtSeeded": {
+          "type": "boolean"
+        },
+        "checkedDocumentIds": {
+          "type": "array"
+        },
+        "totalDocuments": {
+          "type": "number"
+        },
+        "portalReferenceId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Draft Prepared",
+            "Documents Ready",
+            "Submitted at Portal / CSC",
+            "Under Official Review",
+            "Approved / Benefit Active"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "schemeId",
+        "schemeName",
+        "officialPortalName",
+        "officialPortalUrl",
+        "applicantName",
+        "state",
+        "districtVillage",
+        "mobileLast4",
+        "aadhaarLast4",
+        "bankDbtSeeded",
+        "checkedDocumentIds",
+        "totalDocuments",
+        "portalReferenceId",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StructuredComplaintDoc": {
+      "title": "StructuredComplaintDoc",
+      "description": "Structured public grievance petition draft linked to an official Indian portal.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "te", "ta", "bn", "mr"]
+        },
+        "citizenName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "stateDistrict": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "spokenIssue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recommendedPortalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recommendedPortalUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "helpline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "formalSubject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "formalLetter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "regionalSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "requiredAttachments": {
+          "type": "array"
+        },
+        "submissionSteps": {
+          "type": "array"
+        },
+        "portalRegistrationNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft Ready", "Filed on Official Portal", "Escalated / Resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "language",
+        "citizenName",
+        "stateDistrict",
+        "spokenIssue",
+        "category",
+        "department",
+        "recommendedPortalName",
+        "recommendedPortalUrl",
+        "helpline",
+        "formalSubject",
+        "formalLetter",
+        "regionalSummary",
+        "requiredAttachments",
+        "submissionSteps",
+        "portalRegistrationNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecentQueryDoc": {
+      "title": "RecentQueryDoc",
+      "description": "Recent voice search intent saved for quick re-access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "te", "ta", "bn", "mr"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["voice", "transcribe", "typed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "text", "language", "source", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and eligibility screening inputs."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/SavedApplicationDoc" },
+      "description": "Owner-only saved government scheme application packets and tracking references."
+    },
+    "/users/{userId}/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/StructuredComplaintDoc" },
+      "description": "Owner-only drafted public grievances and redressal docket records."
+    },
+    "/users/{userId}/recentQueries/{queryId}": {
+      "schema": { "$ref": "#/entities/RecentQueryDoc" },
+      "description": "Owner-only recent voice search intents for quick re-access."
+    }
+  }
+}

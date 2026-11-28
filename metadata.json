@@ -1,0 +1,6 @@
+{
+  "name": "VoiceSahayak",
+  "description": "Multilingual AI-powered, voice-first government services assistant helping Indian citizens discover schemes, check eligibility, prepare applications, draft complaints, and track official status.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

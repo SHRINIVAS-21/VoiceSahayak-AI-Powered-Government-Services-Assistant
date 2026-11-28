@@ -1,0 +1,414 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeHttpsUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 300 && url.matches('^https://.*');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'hi', 'te', 'ta', 'bn', 'mr'];
+    }
+
+    function isValidOccupation(occ) {
+      return occ is string && occ in [
+        'farmer',
+        'daily_wage',
+        'small_business',
+        'street_vendor',
+        'artisan',
+        'student',
+        'homemaker',
+        'salaried',
+        'retired_unemployed'
+      ];
+    }
+
+    function isValidApplicationStatus(st) {
+      return st is string && st in [
+        'Draft Prepared',
+        'Documents Ready',
+        'Submitted at Portal / CSC',
+        'Under Official Review',
+        'Approved / Benefit Active'
+      ];
+    }
+
+    function isValidComplaintStatus(st) {
+      return st is string && st in [
+        'Draft Ready',
+        'Filed on Official Portal',
+        'Escalated / Resolved'
+      ];
+    }
+
+    // Total Array Guarding: checks list type, max size, and first element type
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 300));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Schema Parity + Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'language',
+          'largeText',
+          'state',
+          'age',
+          'gender',
+          'occupation',
+          'annualIncomeInr',
+          'residence',
+          'socialCategory',
+          'hasRationOrBplCard',
+          'ownsAgriculturalLand',
+          'hasGirlChildUnder10',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'language',
+          'largeText',
+          'state',
+          'age',
+          'gender',
+          'occupation',
+          'annualIncomeInr',
+          'residence',
+          'socialCategory',
+          'hasRationOrBplCard',
+          'ownsAgriculturalLand',
+          'hasGirlChildUnder10',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && isValidLanguage(data.language)
+        && data.largeText is bool
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 64
+        && data.age is number && data.age >= 1 && data.age <= 110
+        && data.gender is string && data.gender in ['female', 'male', 'other']
+        && isValidOccupation(data.occupation)
+        && data.annualIncomeInr is number && data.annualIncomeInr >= 0 && data.annualIncomeInr <= 50000000
+        && data.residence is string && data.residence in ['rural', 'urban']
+        && data.socialCategory is string && data.socialCategory in ['general', 'obc', 'sc', 'st', 'ews']
+        && data.hasRationOrBplCard is bool
+        && data.ownsAgriculturalLand is bool
+        && data.hasGirlChildUnder10 is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll([
+          'uid',
+          'schemeId',
+          'schemeName',
+          'officialPortalName',
+          'officialPortalUrl',
+          'applicantName',
+          'state',
+          'districtVillage',
+          'mobileLast4',
+          'aadhaarLast4',
+          'bankDbtSeeded',
+          'checkedDocumentIds',
+          'totalDocuments',
+          'portalReferenceId',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'schemeId',
+          'schemeName',
+          'officialPortalName',
+          'officialPortalUrl',
+          'applicantName',
+          'state',
+          'districtVillage',
+          'mobileLast4',
+          'aadhaarLast4',
+          'bankDbtSeeded',
+          'checkedDocumentIds',
+          'totalDocuments',
+          'portalReferenceId',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidId(data.schemeId)
+        && data.schemeId.size() <= 80
+        && data.schemeName is string && data.schemeName.size() >= 1 && data.schemeName.size() <= 200
+        && data.officialPortalName is string && data.officialPortalName.size() >= 1 && data.officialPortalName.size() <= 160
+        && isSafeHttpsUrl(data.officialPortalUrl)
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 64
+        && data.districtVillage is string && data.districtVillage.size() >= 1 && data.districtVillage.size() <= 160
+        && data.mobileLast4 is string && data.mobileLast4.size() <= 4
+        && data.aadhaarLast4 is string && data.aadhaarLast4.size() <= 4
+        && data.bankDbtSeeded is bool
+        && isValidBoundedStringList(data.checkedDocumentIds, 20)
+        && data.totalDocuments is number && data.totalDocuments >= 0 && data.totalDocuments <= 20
+        && data.portalReferenceId is string && data.portalReferenceId.size() <= 80
+        && isValidApplicationStatus(data.status)
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+          'uid',
+          'language',
+          'citizenName',
+          'stateDistrict',
+          'spokenIssue',
+          'category',
+          'department',
+          'recommendedPortalName',
+          'recommendedPortalUrl',
+          'helpline',
+          'formalSubject',
+          'formalLetter',
+          'regionalSummary',
+          'requiredAttachments',
+          'submissionSteps',
+          'portalRegistrationNumber',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'language',
+          'citizenName',
+          'stateDistrict',
+          'spokenIssue',
+          'category',
+          'department',
+          'recommendedPortalName',
+          'recommendedPortalUrl',
+          'helpline',
+          'formalSubject',
+          'formalLetter',
+          'regionalSummary',
+          'requiredAttachments',
+          'submissionSteps',
+          'portalRegistrationNumber',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidLanguage(data.language)
+        && data.citizenName is string && data.citizenName.size() >= 1 && data.citizenName.size() <= 120
+        && data.stateDistrict is string && data.stateDistrict.size() >= 1 && data.stateDistrict.size() <= 160
+        && data.spokenIssue is string && data.spokenIssue.size() >= 1 && data.spokenIssue.size() <= 2500
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 200
+        && data.recommendedPortalName is string && data.recommendedPortalName.size() >= 1 && data.recommendedPortalName.size() <= 200
+        && isSafeHttpsUrl(data.recommendedPortalUrl)
+        && data.helpline is string && data.helpline.size() >= 1 && data.helpline.size() <= 80
+        && data.formalSubject is string && data.formalSubject.size() >= 1 && data.formalSubject.size() <= 250
+        && data.formalLetter is string && data.formalLetter.size() >= 1 && data.formalLetter.size() <= 5000
+        && data.regionalSummary is string && data.regionalSummary.size() >= 1 && data.regionalSummary.size() <= 2000
+        && isValidBoundedStringList(data.requiredAttachments, 15)
+        && isValidBoundedStringList(data.submissionSteps, 15)
+        && data.portalRegistrationNumber is string && data.portalRegistrationNumber.size() <= 80
+        && isValidComplaintStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecentQuery(data) {
+      return data.keys().hasAll(['uid', 'text', 'language', 'source', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'text', 'language', 'source', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && isValidLanguage(data.language)
+        && data.source is string && data.source in ['voice', 'transcribe', 'typed']
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // Master User Profile Document (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUserProfile(incoming())
+        && isVerifiedOwner(userId)
+        && isValidId(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['language', 'largeText', 'displayName', 'updatedAt'])
+          ||
+          // Action: Update Eligibility Profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'language',
+            'largeText',
+            'state',
+            'age',
+            'gender',
+            'occupation',
+            'annualIncomeInr',
+            'residence',
+            'socialCategory',
+            'hasRationOrBplCard',
+            'ownsAgriculturalLand',
+            'hasGirlChildUnder10',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection 1: Saved Applications & Portal Tracking
+      match /applications/{applicationId} {
+        allow get: if isValidId(userId) && isValidId(applicationId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(applicationId)
+          && isValidApplication(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidApplication(incoming())
+          && isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(applicationId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'Approved / Benefit Active'
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            // Action: Update Portal Reference ID or Status Milestone
+            incoming().diff(existing()).affectedKeys().hasOnly(['portalReferenceId', 'status', 'notes', 'checkedDocumentIds', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(applicationId) && existing().uid == request.auth.uid;
+      }
+
+      // Subcollection 2: Structured Citizen Grievances
+      match /complaints/{complaintId} {
+        allow get: if isValidId(userId) && isValidId(complaintId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(complaintId)
+          && isValidComplaint(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidComplaint(incoming())
+          && isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(complaintId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'Escalated / Resolved'
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            // Action: Update Draft Letter or Redressal Docket Status
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'formalLetter',
+              'portalRegistrationNumber',
+              'status',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(complaintId) && existing().uid == request.auth.uid;
+      }
+
+      // Subcollection 3: Recent Voice Queries
+      match /recentQueries/{queryId} {
+        allow get: if isValidId(userId) && isValidId(queryId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(queryId)
+          && isValidRecentQuery(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(queryId) && existing().uid == request.auth.uid;
+      }
+    }
+  }
+}
